@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Registro de entrenamiento — Medio Maratón</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js" crossorigin></script>
+<style>body{background:#f5f5f4;}</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+// ---- Plan fijo (Medio Maratón 23/8) ----
+const PLAN = [
+  { date: "2026-07-13", day: "Lun", week: 1, type: "rest", label: "REHAB + movilidad. Sin running, sin gym de piernas. Opcional: caminata 20-30min." },
+  { date: "2026-07-14", day: "Mar", week: 1, type: "run", km: 4, pace: "6:00-6:30", label: "Running 4km muy suave + REHAB post" },
+  { date: "2026-07-15", day: "Mié", week: 1, type: "gym", label: "GYM A + REHAB" },
+  { date: "2026-07-16", day: "Jue", week: 1, type: "run", km: 5, label: "Running 5km suave, evaluando sensación" },
+  { date: "2026-07-17", day: "Vie", week: 1, type: "gym", label: "GYM C + REHAB" },
+  { date: "2026-07-18", day: "Sáb", week: 1, type: "rest", label: "Descanso total o caminata/bici suave" },
+  { date: "2026-07-19", day: "Dom", week: 1, type: "run", km: 7, label: "Running 7km ritmo cómodo (probar continuidad)" },
+  { date: "2026-07-20", day: "Lun", week: 2, type: "rest", label: "Descanso o movilidad" },
+  { date: "2026-07-21", day: "Mar", week: 2, type: "run", km: 6, label: "Running 6km suave" },
+  { date: "2026-07-22", day: "Mié", week: 2, type: "gym", label: "GYM B + REHAB" },
+  { date: "2026-07-23", day: "Jue", week: 2, type: "run", km: 7, label: "Running 7km con progresión (últimos 2km algo más rápido)" },
+  { date: "2026-07-24", day: "Vie", week: 2, type: "gym", label: "GYM A" },
+  { date: "2026-07-25", day: "Sáb", week: 2, type: "rest", label: "Descanso o cross-training liviano" },
+  { date: "2026-07-26", day: "Dom", week: 2, type: "run", km: 10, label: "Long run 10km, ritmo conversacional" },
+  { date: "2026-07-27", day: "Lun", week: 3, type: "rest", label: "Descanso o movilidad" },
+  { date: "2026-07-28", day: "Mar", week: 3, type: "run", km: 7, label: "Running 7km suave" },
+  { date: "2026-07-29", day: "Mié", week: 3, type: "gym", label: "GYM B + REHAB" },
+  { date: "2026-07-30", day: "Jue", week: 3, type: "run", km: 7, label: "Tempo: 20min moderado-fuerte dentro de un trote de 7km" },
+  { date: "2026-07-31", day: "Vie", week: 3, type: "gym", label: "GYM A" },
+  { date: "2026-08-01", day: "Sáb", week: 3, type: "rest", label: "Descanso" },
+  { date: "2026-08-02", day: "Dom", week: 3, type: "run", km: 13, label: "Long run 13km — probar geles/hidratación" },
+  { date: "2026-08-03", day: "Lun", week: 4, type: "rest", label: "Descanso o movilidad" },
+  { date: "2026-08-04", day: "Mar", week: 4, type: "run", km: 7, label: "Running 7km suave" },
+  { date: "2026-08-05", day: "Mié", week: 4, type: "gym", label: "GYM B (bajá intensidad) + REHAB" },
+  { date: "2026-08-06", day: "Jue", week: 4, type: "run", km: 8, label: "Running 8km con tempo de 25min" },
+  { date: "2026-08-07", day: "Vie", week: 4, type: "gym", label: "GYM A liviano" },
+  { date: "2026-08-08", day: "Sáb", week: 4, type: "rest", label: "Descanso" },
+  { date: "2026-08-09", day: "Dom", week: 4, type: "run", km: 16, label: "Long run 16km, ritmo cómodo (pico de volumen)" },
+  { date: "2026-08-10", day: "Lun", week: 5, type: "rest", label: "Descanso" },
+  { date: "2026-08-11", day: "Mar", week: 5, type: "run", km: 6, label: "Running 6km suave" },
+  { date: "2026-08-12", day: "Mié", week: 5, type: "gym", label: "GYM C + REHAB" },
+  { date: "2026-08-13", day: "Jue", week: 5, type: "run", km: 8, pace: "5:50-6:20 (5km)", label: "Running 8km, 5km a ritmo objetivo de carrera" },
+  { date: "2026-08-14", day: "Vie", week: 5, type: "rest", label: "Descanso o movilidad" },
+  { date: "2026-08-15", day: "Sáb", week: 5, type: "rest", label: "Descanso" },
+  { date: "2026-08-16", day: "Dom", week: 5, type: "run", km: 11, label: "Long run final 11km — simulá condiciones de carrera" },
+  { date: "2026-08-17", day: "Lun", week: 6, type: "run", km: 5, label: "Running 5km suave + 4x80m pasadas + REHAB" },
+  { date: "2026-08-18", day: "Mar", week: 6, type: "gym", label: "GYM C muy liviano (opcional) o descanso" },
+  { date: "2026-08-19", day: "Mié", week: 6, type: "run", km: 4, label: "Running 4km muy suave" },
+  { date: "2026-08-20", day: "Jue", week: 6, type: "rest", label: "Descanso o caminata liviana" },
+  { date: "2026-08-21", day: "Vie", week: 6, type: "run", km: 3, label: "Running 3km muy suave + 4x80m pasadas" },
+  { date: "2026-08-22", day: "Sáb", week: 6, type: "rest", label: "Descanso total. Dorsal, ropa, zapatillas listos. Dormir temprano." },
+  { date: "2026-08-23", day: "Dom", week: 6, type: "race", km: 21, label: "🏁 CARRERA — 21K" },
+];
+
+const WEEK_RANGE = { 1: "13–19 jul", 2: "20–26 jul", 3: "27 jul–2 ago", 4: "3–9 ago", 5: "10–16 ago", 6: "17–23 ago (taper)" };
+
+const SEMAFORO = {
+  verde: { bg: "bg-emerald-500" },
+  amarillo: { bg: "bg-amber-500" },
+  rojo: { bg: "bg-rose-500" },
+};
+
+const TYPE_META = {
+  run: { icon: "footprints", label: "Running", chip: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  gym: { icon: "dumbbell", label: "Gym", chip: "bg-slate-100 text-slate-700 border-slate-200" },
+  rest: { icon: "bed", label: "Descanso", chip: "bg-stone-100 text-stone-600 border-stone-200" },
+  race: { icon: "flag", label: "Carrera", chip: "bg-amber-100 text-amber-800 border-amber-300" },
+};
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function shortDate(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return `${d}/${m}`;
+}
+function formatPace(durationMin, km) {
+  if (!durationMin || !km) return null;
+  const paceMin = durationMin / km;
+  const min = Math.floor(paceMin);
+  const sec = Math.round((paceMin - min) * 60);
+  return `${min}:${pad(sec)}/km`;
+}
+const SEED_2607_14 = { km: 4.8, durationMin: 30.5, semaforo: "verde", rehab: true, notes: "Caminé 600m aparte. Gemelo cansado, tendón sin molestia." };
+const STORAGE_KEY = "entrenamiento-registro";
+
+function loadEntries() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+function persistEntries(obj) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); return true; }
+  catch (e) { return false; }
+}
+
+// ---- Icono simple (reemplaza lucide-react) ----
+function Icon({ name, size = 15 }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  const paths = {
+    footprints: <><circle cx="8" cy="7" r="2.3" /><path d="M6 10.5c-1.2 0-2 1-2 2.5v3c0 1.2.7 2 1.8 2S8 19 8 17.8v-3.3" /><circle cx="16.5" cy="12.5" r="2.3" /><path d="M14.5 16c-1.2 0-2 1-2 2.5V21c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-3.3" /></>,
+    dumbbell: <><rect x="2.5" y="9" width="3" height="6" rx="1" /><rect x="18.5" y="9" width="3" height="6" rx="1" /><line x1="7" y1="12" x2="17" y2="12" /><rect x="5.5" y="7" width="2" height="10" rx="0.5" /><rect x="16.5" y="7" width="2" height="10" rx="0.5" /></>,
+    bed: <><path d="M3 18v-7a2 2 0 0 1 2-2h5v5" /><path d="M3 13h18" /><path d="M3 18v2M21 18v2" /><path d="M10 9h9a2 2 0 0 1 2 2v5" /><circle cx="7" cy="9.5" r="1.3" /></>,
+    flag: <><line x1="5" y1="3" x2="5" y2="21" /><path d="M5 4h13l-3 4 3 4H5" /></>,
+    pencil: <><path d="M17 3l4 4-11 11H6v-4L17 3z" /></>,
+    check: <><path d="M20 6 9 17l-5-5" /></>,
+    x: <><path d="M18 6 6 18" /><path d="M6 6l12 12" /></>,
+  };
+  return <svg {...common}>{paths[name]}</svg>;
+}
+
+// ---- Gráfico de barras (reemplaza recharts) ----
+function WeekChart({ data }) {
+  const width = 340, height = 160, padding = 26, gap = 10;
+  const groupWidth = (width - padding * 2) / data.length;
+  const barWidth = (groupWidth - gap) / 2;
+  const maxVal = Math.max(1, ...data.flatMap((d) => [d.Planeado, d.Real]));
+  const scaleY = (height - padding * 2) / maxVal;
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-40">
+      {[0, 1, 2, 3].map((i) => {
+        const y = height - padding - (i * (height - padding * 2)) / 3;
+        return <line key={i} x1={padding - 4} x2={width - 4} y1={y} y2={y} stroke="#e7e5e4" strokeWidth="1" />;
+      })}
+      {data.map((d, i) => {
+        const gx = padding + i * groupWidth;
+        const hPlan = d.Planeado * scaleY;
+        const hReal = d.Real * scaleY;
+        return (
+          <g key={d.week}>
+            <rect x={gx + gap / 2} y={height - padding - hPlan} width={barWidth} height={hPlan} rx="2" fill="#d6d3d1" />
+            <rect x={gx + gap / 2 + barWidth + 2} y={height - padding - hReal} width={barWidth} height={hReal} rx="2" fill="#10b981" />
+            <text x={gx + groupWidth / 2} y={height - padding + 14} textAnchor="middle" fontSize="10" fill="#78716c" fontFamily="monospace">{d.week}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function TrainingTracker() {
+  const [entries, setEntries] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeWeek, setActiveWeek] = useState(1);
+  const [editingDate, setEditingDate] = useState(null);
+  const [draft, setDraft] = useState({});
+  const today = todayStr();
+
+  useEffect(() => {
+    let loaded = loadEntries();
+    if (!loaded["2026-07-14"]) {
+      loaded = { ...loaded, "2026-07-14": SEED_2607_14 };
+      persistEntries(loaded);
+    }
+    setEntries(loaded);
+    const todayPlan = PLAN.find((p) => p.date === today);
+    setActiveWeek(todayPlan ? todayPlan.week : 1);
+    setLoading(false);
+  }, []);
+
+  const startEdit = (d) => {
+    const existing = entries[d.date];
+    setDraft(existing ? { ...existing, km: existing.km ?? "", durationMin: existing.durationMin ?? "" } : { km: "", durationMin: "", semaforo: "verde", rehab: false, notes: "" });
+    setEditingDate(d.date);
+    setError(null);
+  };
+
+  const saveEdit = () => {
+    const data = {
+      km: draft.km === "" ? null : parseFloat(draft.km),
+      durationMin: draft.durationMin === "" ? null : parseFloat(draft.durationMin),
+      semaforo: draft.semaforo || "verde",
+      rehab: !!draft.rehab,
+      notes: draft.notes || "",
+    };
+    const nextEntries = { ...entries, [editingDate]: data };
+    const ok = persistEntries(nextEntries);
+    if (!ok) { setError("No se pudo guardar. Probá de nuevo."); return; }
+    setEntries(nextEntries);
+    setEditingDate(null);
+  };
+
+  const weekDays = PLAN.filter((d) => d.week === activeWeek);
+
+  const chartData = [1, 2, 3, 4, 5, 6].map((w) => {
+    const days = PLAN.filter((d) => d.week === w && (d.type === "run" || d.type === "race"));
+    const planned = days.reduce((s, d) => s + (d.km || 0), 0);
+    const actual = days.reduce((s, d) => s + (entries[d.date]?.km || 0), 0);
+    return { week: `S${w}`, Planeado: planned, Real: Math.round(actual * 10) / 10 };
+  });
+
+  const raceDate = new Date(2026, 7, 23);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const daysToRace = Math.ceil((raceDate - new Date(ty, tm - 1, td)) / 86400000);
+
+  if (loading) return <div className="p-6 text-stone-500 text-sm">Cargando registro…</div>;
+
+  return (
+    <div className="min-h-screen bg-stone-100 text-stone-900 pb-10">
+      <div className="max-w-md mx-auto px-4 pt-5">
+        <header className="mb-4">
+          <p className="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Medio Maratón</p>
+          <h1 className="text-2xl font-bold tracking-tight leading-tight">Registro de entrenamiento</h1>
+          <p className="text-sm text-stone-500 mt-1">
+            {daysToRace >= 0 ? `Faltan ${daysToRace} días para la carrera` : "¡Carrera corrida!"} · 23/8
+          </p>
+        </header>
+
+        <div className="bg-white rounded-xl border border-stone-200 p-3 mb-4 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide">Km por semana — plan vs. real</p>
+            <div className="flex items-center gap-3 text-[10px] text-stone-400">
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-stone-300"></span>Plan</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-500"></span>Real</span>
+            </div>
+          </div>
+          <WeekChart data={chartData} />
+        </div>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-1 mb-3 -mx-4 px-4">
+          {[1, 2, 3, 4, 5, 6].map((w) => (
+            <button key={w} onClick={() => setActiveWeek(w)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${activeWeek === w ? "bg-emerald-700 text-white border-emerald-700" : "bg-white text-stone-600 border-stone-200"}`}>
+              Sem {w}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-stone-500 mb-3">{WEEK_RANGE[activeWeek]}</p>
+
+        <div className="space-y-2">
+          {weekDays.map((d) => {
+            const meta = TYPE_META[d.type];
+            const entry = entries[d.date];
+            const isToday = d.date === today;
+            const isEditing = editingDate === d.date;
+            const pace = entry ? formatPace(entry.durationMin, entry.km) : null;
+            const delta = entry && entry.km != null && d.km ? Math.round((entry.km - d.km) * 10) / 10 : null;
+
+            return (
+              <div key={d.date} className={`bg-white rounded-xl border p-3 shadow-sm ${isToday ? "border-emerald-500 ring-1 ring-emerald-500" : "border-stone-200"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <div className={`shrink-0 mt-0.5 w-7 h-7 rounded-full flex items-center justify-center border ${meta.chip}`}>
+                      <Icon name={meta.icon} size={14} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-stone-400 font-mono">
+                        {d.day} {shortDate(d.date)} {isToday && <span className="text-emerald-600 font-semibold">· hoy</span>}
+                      </p>
+                      <p className="text-sm font-medium leading-snug">{d.label}</p>
+                      {d.km && d.type !== "race" && (
+                        <p className="text-xs text-stone-400 mt-0.5">Objetivo: {d.km}km{d.pace ? ` · ${d.pace}` : ""}</p>
+                      )}
+                    </div>
+                  </div>
+                  {!isEditing && (
+                    <button onClick={() => startEdit(d)} className="shrink-0 p-1.5 text-stone-400 hover:text-emerald-700">
+                      <Icon name="pencil" size={15} />
+                    </button>
+                  )}
+                </div>
+
+                {!isEditing && entry && (
+                  <div className="mt-2 pt-2 border-t border-stone-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
+                    {entry.km != null && (
+                      <span>{entry.km}km{delta != null && <span className={delta >= 0 ? "text-emerald-600" : "text-rose-500"}> ({delta >= 0 ? "+" : ""}{delta})</span>}</span>
+                    )}
+                    {pace && <span>{pace}</span>}
+                    <span className="flex items-center gap-1"><span className={`w-2.5 h-2.5 rounded-full ${SEMAFORO[entry.semaforo].bg}`}></span>{entry.semaforo}</span>
+                    {entry.rehab && <span className="text-emerald-700">REHAB ✓</span>}
+                  </div>
+                )}
+                {!isEditing && entry?.notes && <p className="mt-1.5 text-xs text-stone-500 italic">{entry.notes}</p>}
+                {!isEditing && !entry && <p className="mt-2 text-xs text-stone-400">Sin registrar — tocá el lápiz para anotar.</p>}
+
+                {isEditing && (
+                  <div className="mt-3 pt-3 border-t border-stone-100 space-y-2.5">
+                    {(d.type === "run" || d.type === "race") && (
+                      <div className="flex gap-2">
+                        <label className="flex-1 text-xs text-stone-500">Km reales
+                          <input type="number" step="0.1" value={draft.km} onChange={(e) => setDraft({ ...draft, km: e.target.value })} className="mt-0.5 w-full rounded-lg border border-stone-200 px-2 py-1.5 text-sm font-mono" />
+                        </label>
+                        <label className="flex-1 text-xs text-stone-500">Minutos
+                          <input type="number" step="0.5" value={draft.durationMin} onChange={(e) => setDraft({ ...draft, durationMin: e.target.value })} className="mt-0.5 w-full rounded-lg border border-stone-200 px-2 py-1.5 text-sm font-mono" />
+                        </label>
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-xs text-stone-500 mb-1">Semáforo</p>
+                      <div className="flex gap-2">
+                        {Object.entries(SEMAFORO).map(([key, s]) => (
+                          <button key={key} onClick={() => setDraft({ ...draft, semaforo: key })}
+                            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-xs font-medium capitalize ${draft.semaforo === key ? `${s.bg} text-white border-transparent` : "bg-white text-stone-600 border-stone-200"}`}>
+                            {key}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs text-stone-600">
+                      <input type="checkbox" checked={!!draft.rehab} onChange={(e) => setDraft({ ...draft, rehab: e.target.checked })} className="w-4 h-4 rounded accent-emerald-600" />
+                      Hice la REHAB
+                    </label>
+                    <label className="block text-xs text-stone-500">Notas
+                      <textarea value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} placeholder="Sensaciones, dolor, clima, lo que sea..." className="mt-0.5 w-full rounded-lg border border-stone-200 px-2 py-1.5 text-sm" />
+                    </label>
+                    {error && <p className="text-xs text-rose-500">{error}</p>}
+                    <div className="flex gap-2 pt-1">
+                      <button onClick={saveEdit} className="flex-1 flex items-center justify-center gap-1 bg-emerald-700 text-white text-sm font-semibold py-1.5 rounded-lg">
+                        <Icon name="check" size={15} /> Guardar
+                      </button>
+                      <button onClick={() => setEditingDate(null)} className="px-3 py-1.5 rounded-lg border border-stone-200 text-stone-500">
+                        <Icon name="x" size={15} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-center text-[10px] text-stone-400 mt-6">Los datos se guardan en este navegador (localStorage). Si abrís la página en otro dispositivo, no se comparten.</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<TrainingTracker />);
+</script>
+</body>
+</html>
